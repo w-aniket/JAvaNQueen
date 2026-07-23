@@ -1,0 +1,136 @@
+import java.util.Scanner;
+
+public class NQueensBoxNumber {
+
+    static int n;
+    static int[] queenBox; // queenBox[row] = box number (1 to n*n) chosen for that row
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter board size (n): ");
+        n = sc.nextInt();
+
+        queenBox = new int[n + 1]; // index 0 unused
+
+        printNumberedBoard();
+
+        int row = 1;
+        while (row <= n) {
+            System.out.println("\n--- Row " + row + " ---");
+
+            if (!hasSafeBoxInRow(row)) {
+                System.out.println("No safe box left in row " + row + ". Backtracking...");
+                queenBox[row] = 0;
+                row--;
+                if (row == 0) {
+                    System.out.println("No solution possible. Exiting.");
+                    return;
+                }
+                System.out.println("Change your queen position for row " + row
+                        + " (currently box " + queenBox[row] + ").");
+                continue;
+            }
+
+            int box = askBox(sc, row);
+
+            while (!isSafeBox(row, box)) {
+                if (!hasSafeBoxInRow(row)) {
+                    break;
+                }
+                box = askBox(sc, row);
+            }
+
+            if (!isSafeBox(row, box)) {
+                continue; // will trigger backtrack at top of loop
+            }
+
+            queenBox[row] = box;
+            row++;
+            printBoardWithQueens();
+        }
+
+        System.out.println("\nSolution complete! Final board:");
+        printBoardWithQueens();
+    }
+
+    // Ask user for a box number that belongs to this row, and is unused elsewhere
+    static int askBox(Scanner sc, int row) {
+        int minBox = (row - 1) * n + 1;
+        int maxBox = row * n;
+        int box;
+        while (true) {
+            System.out.print("Enter box number (" + minBox + " to " + maxBox + ") for row " + row + ": ");
+            box = sc.nextInt();
+            if (box < minBox || box > maxBox) {
+                System.out.println("That box is not in row " + row + ". Choose between "
+                        + minBox + " and " + maxBox + ".");
+                continue;
+            }
+            if (!isSafeBox(row, box)) {
+                System.out.println("Box " + box + " conflicts with an existing queen (same column or diagonal).");
+                continue;
+            }
+            break;
+        }
+        return box;
+    }
+
+    // Convert a box number to its column within its row
+    static int colOf(int box) {
+        return (box - 1) % n + 1;
+    }
+
+    // Check if a box in this row is safe against all queens placed in earlier rows
+    static boolean isSafeBox(int row, int box) {
+        int col = colOf(box);
+        for (int r = 1; r < row; r++) {
+            if (queenBox[r] == 0) continue;
+            int c = colOf(queenBox[r]);
+            if (c == col) return false;                        // same column
+            if (Math.abs(c - col) == Math.abs(r - row)) return false; // same diagonal
+        }
+        return true;
+    }
+
+    // Check if at least one box in this row is safe
+    static boolean hasSafeBoxInRow(int row) {
+        int minBox = (row - 1) * n + 1;
+        int maxBox = row * n;
+        for (int b = minBox; b <= maxBox; b++) {
+            if (isSafeBox(row, b)) return true;
+        }
+        return false;
+    }
+
+    // Print the board once with each box uniquely numbered 1..n*n
+    static void printNumberedBoard() {
+        System.out.println("\nBoard layout (each box has a unique number, 1 to " + (n * n) + "):");
+        int box = 1;
+        for (int r = 1; r <= n; r++) {
+            StringBuilder sb = new StringBuilder();
+            for (int c = 1; c <= n; c++) {
+                sb.append(String.format("%4d", box));
+                box++;
+            }
+            System.out.println(sb.toString());
+        }
+    }
+
+    // Print current board state with queens (Q) placed so far
+    static void printBoardWithQueens() {
+        int box = 1;
+        for (int r = 1; r <= n; r++) {
+            StringBuilder sb = new StringBuilder();
+            for (int c = 1; c <= n; c++) {
+                if (queenBox[r] == box) {
+                    sb.append("   Q");
+                } else {
+                    sb.append("   .");
+                }
+                box++;
+            }
+            System.out.println(sb.toString());
+        }
+    }
+}
